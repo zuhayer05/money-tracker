@@ -26,7 +26,7 @@
   <div style="width:min(420px,100%);background:#fff;border:1px solid #e7ebf2;border-radius:18px;padding:26px;box-shadow:0 8px 28px rgba(28,43,75,.07)">
     <img src="./assets/images/auth-logo.webp" alt="Money Tracker" width="170" height="170" style="display:block;margin:-6px auto 4px;max-width:62%;height:auto;mix-blend-mode:multiply">
     <h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Money Tracker</h2>
-    <p style="margin:0 0 18px;color:#718096;font-size:13px;text-align:center">Log in with your cloud account</p>
+    <p id="authSubtitle" style="margin:0 0 18px;color:#718096;font-size:13px;text-align:center">Log in with your cloud account</p>
     <form id="authForm">
       <div class="field" style="margin-bottom:12px"><label for="authEmail">Email</label><input id="authEmail" type="email" required autocomplete="email" style="width:100%"></div>
       <div class="field" style="margin-bottom:10px"><label for="authPassword">Password</label><div class="password-input-wrap"><input id="authPassword" type="password" required minlength="6" autocomplete="current-password" style="width:100%;padding-right:48px"><button type="button" id="togglePasswordBtn" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div></div>
@@ -40,7 +40,16 @@
         <span>Continue with Google</span>
       </button>
     </div>
-    <p style="margin:16px 0 0;text-align:center;font-size:13px;color:#52766E;font-weight:600">Not registered yet? <button type="button" id="signUpBtn" style="display:inline!important;width:auto!important;margin:0!important;padding:0!important;background:transparent!important;color:#0C4137!important;border:0!important;box-shadow:none!important;font:inherit!important;font-weight:800!important;text-decoration:underline;cursor:pointer">Register account</button></p>
+    <p id="registerPrompt" style="margin:16px 0 0;text-align:center;font-size:13px;color:#52766E;font-weight:600">Not registered yet? <button type="button" id="signUpBtn" style="display:inline!important;width:auto!important;margin:0!important;padding:0!important;background:transparent!important;color:#0C4137!important;border:0!important;box-shadow:none!important;font:inherit!important;font-weight:800!important;text-decoration:underline;cursor:pointer">Register account</button></p>
+    <form id="registerForm" style="display:none">
+      <p style="margin:0 0 6px;font-size:16px;text-align:center;font-weight:700">Create your account</p>
+      <p style="margin:0 0 16px;font-size:13px;text-align:center;line-height:1.5">Register with your cloud account</p>
+      <div class="field" style="margin-bottom:12px"><label for="regName">Full Name</label><input id="regName" type="text" required autocomplete="name" style="width:100%"></div>
+      <div class="field" style="margin-bottom:12px"><label for="regEmail">Email</label><input id="regEmail" type="email" required autocomplete="email" style="width:100%"></div>
+      <div class="field" style="margin-bottom:12px"><label for="regPassword">New Password</label><input id="regPassword" type="password" required minlength="6" autocomplete="new-password" style="width:100%"></div>
+      <div class="field" style="margin-bottom:14px"><label for="regPasswordConfirm">Confirm Password</label><input id="regPasswordConfirm" type="password" required minlength="6" autocomplete="new-password" style="width:100%"></div>
+      <div class="actions" style="margin-top:0"><button type="submit" id="regSubmitBtn" style="width:100%">Create account</button><button type="button" class="secondary" id="regBackBtn" style="width:100%">Back to login</button></div>
+    </form>
     <form id="forgotForm" style="display:none">
       <p style="margin:0 0 6px;font-size:16px;text-align:center;font-weight:700">Forgot your password?</p>
       <p style="margin:0 0 16px;font-size:13px;text-align:center;line-height:1.5">Enter your account email and we'll send you a link to reset your password.</p>
@@ -73,6 +82,12 @@
           <button class="secondary theme-toggle" id="editProfileBtn" type="button"><span aria-hidden="true">✎</span> <span>Edit Profile</span></button>
           <button class="secondary theme-toggle" id="editCurrencyBtn" type="button"><span aria-hidden="true">¤</span> <span>Edit Currency</span></button>
           <button class="secondary theme-toggle" id="themeToggle" type="button" aria-pressed="false"><span id="themeToggleIcon">☾</span> <span id="themeToggleText">Dark mode</span></button>
+          <button class="secondary lang-toggle" id="langToggle" type="button" aria-expanded="false" aria-controls="langOptions"><span aria-hidden="true">🌐</span> <span>Language</span><span class="lang-caret" aria-hidden="true">▾</span></button>
+          <div class="lang-options" id="langOptions" hidden>
+            <button class="lang-opt" type="button" data-lang="en" aria-pressed="false">English</button>
+            <button class="lang-opt secondary" type="button" data-lang="bn" aria-pressed="false">বাংলা</button>
+            <button class="lang-opt secondary" type="button" data-lang="zh" aria-pressed="false">中文</button>
+          </div>
           <button class="danger" id="logoutBtn" type="button">Logout</button>
           <div id="cloudStatus" class="cloud-pill">Cloud connected</div>
         </div>

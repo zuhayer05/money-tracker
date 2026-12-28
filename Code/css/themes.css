@@ -133,6 +133,11 @@ body.dark-mode .track {
   background: var(--line);
 }
 
+body.dark-mode .mc-tabs button.on {
+  background: var(--accent);
+  color: #07221C;
+}
+
 body.dark-mode .fill {
   background: var(--accent);
 }

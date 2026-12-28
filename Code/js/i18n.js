@@ -371,9 +371,28 @@ export function setLang(l) {
 }
 
 export function initLang() {
+  const toggle = $('langToggle');
+  const options = $('langOptions');
+  const closeOptions = () => {
+    if (options) options.hidden = true;
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  };
+
+  if (toggle && options) {
+    toggle.addEventListener('click', () => {
+      const open = options.hidden;
+      options.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+  }
+
   document.querySelectorAll('.lang-opt').forEach((b) => {
-    b.addEventListener('click', () => setLang(b.dataset.lang));
+    b.addEventListener('click', () => {
+      setLang(b.dataset.lang);
+      closeOptions();
+    });
   });
+
   applyLang();
   refreshLangUI();
 }

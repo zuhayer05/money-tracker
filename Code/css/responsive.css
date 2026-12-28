@@ -10,10 +10,13 @@
   }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+@media (max-width: 800px) {
   .main {
     grid-template-columns: 1fr;
   }
@@ -150,6 +153,14 @@
   button.small {
     min-height: 40px;
   }
+  .donut {
+    width: min(196px, 100%);
+  }
+  .mc-nav button {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
   .site-footer {
     margin-bottom: -35px;
     padding-top: 140px;
@@ -173,6 +184,21 @@
   }
   .plan-add button {
     grid-column: 1 / -1;
+  }
+  .plan-row {
+    grid-template-columns: minmax(0, 1fr) 40px;
+  }
+  .plan-row select {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .plan-row button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .plan-row input {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }
 

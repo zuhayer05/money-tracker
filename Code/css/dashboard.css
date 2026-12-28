@@ -1,3 +1,23 @@
+.grid .card.stat {
+  border-top: 3px solid var(--line);
+}
+
+.grid .card.stat:nth-child(1) {
+  border-top-color: var(--blue);
+}
+
+.grid .card.stat:nth-child(2) {
+  border-top-color: var(--red);
+}
+
+.grid .card.stat:nth-child(3) {
+  border-top-color: var(--green);
+}
+
+.grid .card.stat:nth-child(4) {
+  border-top-color: var(--accent);
+}
+
 .stat .label {
   font-size: 12px;
   font-weight: 600;
@@ -6,10 +26,11 @@
 }
 
 .stat .value {
-  font-size: 25px;
+  font-size: clamp(19px, 2.2vw, 25px);
   font-weight: 800;
   letter-spacing: -0.5px;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .stat .value.blue {
@@ -39,9 +60,22 @@
 
 .track {
   height: 9px;
-  background: var(--surface-alt);
+  background: var(--line);
   border-radius: var(--radius-pill);
   overflow: hidden;
+}
+
+#budgetHint:not(:empty) {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+#plannedList > .barhead:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
 }
 
 .fill {
@@ -463,11 +497,16 @@ td.amount {
 }
 
 .donut-center strong {
-  font-size: 26px;
+  font-size: clamp(18px, 4.2vw, 24px);
   font-weight: 800;
   letter-spacing: -0.5px;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  max-width: 112px;
+  margin: 0 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .legend-row {
@@ -475,13 +514,19 @@ td.amount {
   grid-template-columns: 54px minmax(0, 1fr) auto;
   gap: 14px;
   align-items: center;
-  padding: 9px 6px;
+  min-height: 40px;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
   font-size: 14px;
   cursor: pointer;
   border-radius: var(--radius-sm);
   transition: background 0.15s ease;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+}
+
+.legend-row:last-child {
+  border-bottom: 0;
 }
 
 .legend-row.active {

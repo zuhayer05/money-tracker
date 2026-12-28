@@ -47,6 +47,8 @@ export function showDuplicateSignupMessage() {
   loginBtn.className = 'secondary small';
   loginBtn.textContent = 'Log In';
   loginBtn.addEventListener('click', () => {
+    const regEmail = $('regEmail') ? $('regEmail').value.trim() : '';
+    if (regEmail && !$('authEmail').value.trim()) $('authEmail').value = regEmail;
     showAuthView('login');
     setAuthMessage('');
     if ($('authEmail').value.trim()) $('authPassword').focus();
@@ -58,7 +60,8 @@ export function showDuplicateSignupMessage() {
   forgotBtn.className = 'secondary small';
   forgotBtn.textContent = 'Forgot Password';
   forgotBtn.addEventListener('click', () => {
-    $('forgotEmail').value = $('authEmail').value.trim();
+    const regEmail = $('regEmail') ? $('regEmail').value.trim() : '';
+    $('forgotEmail').value = regEmail || $('authEmail').value.trim();
     showAuthView('forgot');
     setAuthMessage('');
     $('forgotEmail').focus();
@@ -69,9 +72,13 @@ export function showDuplicateSignupMessage() {
 }
 
 export function showAuthView(view) {
-  $('authForm').style.display = view === 'login' ? '' : 'none';
-  $('forgotLink').parentElement.style.display = view === 'login' ? 'flex' : 'none';
-  $('googleWrap').style.display = view === 'login' ? '' : 'none';
+  const isLogin = view === 'login';
+  if ($('authSubtitle')) $('authSubtitle').style.display = isLogin ? '' : 'none';
+  $('authForm').style.display = isLogin ? '' : 'none';
+  $('forgotLink').parentElement.style.display = isLogin ? 'flex' : 'none';
+  $('googleWrap').style.display = isLogin ? '' : 'none';
+  if ($('registerPrompt')) $('registerPrompt').style.display = isLogin ? '' : 'none';
+  if ($('registerForm')) $('registerForm').style.display = view === 'register' ? 'block' : 'none';
   $('forgotForm').style.display = view === 'forgot' ? 'block' : 'none';
   $('resetForm').style.display = view === 'reset' ? 'block' : 'none';
 }
@@ -82,6 +89,18 @@ export function showResetForm() {
   $('appWrap').style.display = 'none';
   $('authGate').style.display = 'flex';
   setAuthMessage('Enter your new password.');
+}
+
+export function seedDefaultNickname(state, user) {
+  const metaName = String((user && user.user_metadata && user.user_metadata.full_name) || '')
+    .trim()
+    .slice(0, 20);
+  const existingNick = String((state && state.profile && state.profile.nickname) || '').trim();
+  if (!existingNick && metaName) {
+    state.profile = Object.assign({}, state.profile, { nickname: metaName });
+    return true;
+  }
+  return false;
 }
 
 export async function startTracker(session) {
@@ -117,8 +136,14 @@ export async function startTracker(session) {
 
   if (data && data.data) {
     appState.state = normalizeState(data.data);
+    const seeded = seedDefaultNickname(appState.state, session.user);
     localStorage.setItem(appState.KEY, JSON.stringify(appState.state));
+    if (seeded) {
+      appState.cloudReady = true;
+      await saveCloudState();
+    }
   } else {
+    seedDefaultNickname(appState.state, session.user);
     localStorage.setItem(appState.KEY, JSON.stringify(appState.state));
     appState.cloudReady = true;
     await saveCloudState();
@@ -229,17 +254,44 @@ export async function initAuth() {
     if (error) setAuthMessage(error.message, true);
   });
 
-  $('signUpBtn').onclick = async () => {
-    const email = $('authEmail').value.trim();
-    const password = $('authPassword').value;
+  $('signUpBtn').onclick = () => {
+    $('regEmail').value = $('authEmail').value.trim();
+    showAuthView('register');
+    setAuthMessage('');
+    $('regName').focus();
+  };
+
+  $('regBackBtn').onclick = () => {
+    showAuthView('login');
+    setAuthMessage('');
+  };
+
+  $('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fullName = $('regName').value.trim();
+    const email = $('regEmail').value.trim();
+    const password = $('regPassword').value;
+    const confirmPassword = $('regPasswordConfirm').value;
+
+    if (!fullName) {
+      return setAuthMessage('Please enter your full name.', true);
+    }
     if (!email || password.length < 6) {
       return setAuthMessage('Enter an email and a password of at least 6 characters.', true);
     }
-    const btn = $('signUpBtn');
+    if (password !== confirmPassword) {
+      return setAuthMessage('The two passwords do not match.', true);
+    }
+
+    const btn = $('regSubmitBtn');
     btn.disabled = true;
     setAuthMessage('Creating account…');
     try {
-      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: fullName } },
+      });
       if (isDuplicateSignup(data, error)) {
         showDuplicateSignupMessage();
       } else if (error) {
@@ -247,14 +299,16 @@ export async function initAuth() {
       } else if (data && data.session) {
         setAuthMessage('Account created. Logging in…');
       } else {
-        setAuthMessage(
-          'Account request sent. If email confirmation is required, check your inbox and confirm.'
-        );
+        $('authEmail').value = email;
+        $('authPassword').value = '';
+        showAuthView('login');
+        setAuthMessage('Confirmation email sent. Verify your email before logging in.');
+        $('authPassword').focus();
       }
     } finally {
       btn.disabled = false;
     }
-  };
+  });
 
   $('forgotLink').onclick = (e) => {
     e.preventDefault();

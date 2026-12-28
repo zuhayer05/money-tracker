@@ -6,6 +6,7 @@ import { tr } from './i18n.js';
 import { applyTheme } from './theme.js';
 import { syncUserDebts } from './debts.js';
 import { maybeRefreshDailyRate } from './currency.js';
+import { resetAiChatState } from './ai-chat.js';
 
 export function setAuthMessage(msg, isError = false) {
   const box = $('authMessage');
@@ -107,6 +108,7 @@ export function seedDefaultNickname(state, user) {
 export async function startTracker(session) {
   if (appState.cloudBooting || appState.cloudReady) return;
   appState.cloudBooting = true;
+  resetAiChatState();
   appState.activeUserId = session.user.id;
   appState.activeEmail = session.user.email || '';
   appState.KEY = `joha_money_tracker_v1_${appState.activeUserId}`;
@@ -196,6 +198,7 @@ export async function initAuth() {
     if (session) {
       queueMicrotask(() => startTracker(session));
     } else if (event === 'SIGNED_OUT') {
+      resetAiChatState();
       appState.cloudReady = false;
       appState.cloudBooting = false;
       clearTimeout(appState.cloudSaveTimer);

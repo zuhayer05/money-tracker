@@ -136,6 +136,78 @@ export function syncUserDebts() {
   return debtSyncInFlight;
 }
 
+export function recordRepayment(person, amount, date = null) {
+  const targetName = String(person || '').trim();
+  const value = Number(amount);
+  if (!targetName) {
+    return { ok: false, error: 'missing_person', message: tr('যাকে টাকা ধার দিয়েছ তার নাম লিখো।') };
+  }
+  const group = groupDebtsByPerson(appState.state.transactions, 'loan', 'repayment').find(
+    (g) => g.person.toLowerCase() === targetName.toLowerCase()
+  );
+  if (!group || group.amount <= 0.001) {
+    return { ok: false, error: 'no_balance', message: tr('কোনো বকেয়া পাওনা নেই।') };
+  }
+  if (!Number.isFinite(value) || value <= 0 || value > group.amount + 0.001) {
+    return { ok: false, error: 'invalid_amount', message: tr('সঠিক পরিমাণ দাও।') };
+  }
+  const txDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : ($('date') && $('date').value) || '';
+  const tx = {
+    id: nextTransactionId(),
+    type: 'repayment',
+    date: txDate,
+    category: 'Loan Repayment',
+    amount: value,
+    note:
+      appState.LANG === 'zh'
+        ? `${group.person} 已还款`
+        : appState.LANG === 'en'
+        ? `${group.person} paid back`
+        : `${group.person} টাকা ফেরত দিয়েছে`,
+    person: group.person,
+  };
+  appState.state.transactions.push(tx);
+  persist();
+  triggerRender();
+  return { ok: true, transaction: tx, remaining: Math.max(0, group.amount - value) };
+}
+
+export function recordBorrowRepayment(person, amount, date = null) {
+  const targetName = String(person || '').trim();
+  const value = Number(amount);
+  if (!targetName) {
+    return { ok: false, error: 'missing_person', message: tr('কার কাছ থেকে ধার নিয়েছ তার নাম লিখো।') };
+  }
+  const group = groupDebtsByPerson(appState.state.transactions, 'borrow', 'borrowRepayment').find(
+    (g) => g.person.toLowerCase() === targetName.toLowerCase()
+  );
+  if (!group || group.amount <= 0.001) {
+    return { ok: false, error: 'no_balance', message: tr('কোনো বকেয়া ধার নেই।') };
+  }
+  if (!Number.isFinite(value) || value <= 0 || value > group.amount + 0.001) {
+    return { ok: false, error: 'invalid_amount', message: tr('সঠিক পরিমাণ দাও।') };
+  }
+  const txDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : ($('date') && $('date').value) || '';
+  const tx = {
+    id: nextTransactionId(),
+    type: 'borrowRepayment',
+    date: txDate,
+    category: 'Borrow Repayment',
+    amount: value,
+    note:
+      appState.LANG === 'zh'
+        ? `已还给 ${group.person}`
+        : appState.LANG === 'en'
+        ? `Repaid ${group.person}`
+        : `${group.person}-কে ধার ফেরত দিয়েছ`,
+    person: group.person,
+  };
+  appState.state.transactions.push(tx);
+  persist();
+  triggerRender();
+  return { ok: true, transaction: tx, remaining: Math.max(0, group.amount - value) };
+}
+
 export function repayTo(person, amount) {
   const raw = prompt(
     appState.LANG === 'zh'
@@ -146,26 +218,8 @@ export function repayTo(person, amount) {
     String(amount)
   );
   if (raw === null) return;
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value <= 0 || value > amount) {
-    return alert(tr('সঠিক পরিমাণ দাও।'));
-  }
-  appState.state.transactions.push({
-    id: nextTransactionId(),
-    type: 'repayment',
-    date: $('date').value,
-    category: 'Loan Repayment',
-    amount: value,
-    note:
-      appState.LANG === 'zh'
-        ? `${person} 已还款`
-        : appState.LANG === 'en'
-        ? `${person} paid back`
-        : `${person} টাকা ফেরত দিয়েছে`,
-    person,
-  });
-  persist();
-  triggerRender();
+  const res = recordRepayment(person, raw, $('date').value);
+  if (!res.ok) alert(res.message);
 }
 
 export function payBorrow(person, amount) {
@@ -178,26 +232,8 @@ export function payBorrow(person, amount) {
     String(amount)
   );
   if (raw === null) return;
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value <= 0 || value > amount) {
-    return alert(tr('সঠিক পরিমাণ দাও।'));
-  }
-  appState.state.transactions.push({
-    id: nextTransactionId(),
-    type: 'borrowRepayment',
-    date: $('date').value,
-    category: 'Borrow Repayment',
-    amount: value,
-    note:
-      appState.LANG === 'zh'
-        ? `已还给 ${person}`
-        : appState.LANG === 'en'
-        ? `Repaid ${person}`
-        : `${person}-কে ধার ফেরত দিয়েছ`,
-    person,
-  });
-  persist();
-  triggerRender();
+  const res = recordBorrowRepayment(person, raw, $('date').value);
+  if (!res.ok) alert(res.message);
 }
 
 export function renderDebts() {

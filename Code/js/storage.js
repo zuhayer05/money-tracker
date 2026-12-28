@@ -57,6 +57,40 @@ export async function saveCloudState() {
   }, 250);
 }
 
+export async function saveCloudStateNow() {
+  if (!appState.cloudReady || !appState.activeUserId) {
+    return { ok: false, error: 'not_authenticated', message: 'Cloud session is not active.' };
+  }
+  const userId = appState.activeUserId;
+  const snapshot = JSON.parse(JSON.stringify(appState.state));
+  clearTimeout(appState.cloudSaveTimer);
+  appState.cloudSaveTimer = null;
+  if ($('cloudStatus')) $('cloudStatus').textContent = tr('Saving…');
+  try {
+    const { error } = await supabaseClient
+      .from('tracker_user_state')
+      .upsert(
+        { user_id: userId, data: snapshot, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id' }
+      );
+    if (error) throw error;
+    if (appState.cloudReady && appState.activeUserId === userId && $('cloudStatus')) {
+      $('cloudStatus').textContent = tr('Cloud synced');
+    }
+    return { ok: true };
+  } catch (error) {
+    if (appState.cloudReady && appState.activeUserId === userId && $('cloudStatus')) {
+      $('cloudStatus').textContent = tr('Cloud sync error');
+    }
+    console.error('saveCloudStateNow failed:', error);
+    return {
+      ok: false,
+      error: 'cloud_save_failed',
+      message: (error && error.message) || 'Cloud save failed.',
+    };
+  }
+}
+
 export function persist() {
   localStorage.setItem(appState.KEY, JSON.stringify(appState.state));
   if (appState.cloudReady) {

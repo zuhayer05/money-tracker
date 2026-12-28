@@ -33,11 +33,88 @@ export function fillCats() {
   $('amountLabel').textContent = `${tr('পরিমাণ')} (${curCode($('entryCurrency').value)})`;
 }
 
+export function addTransaction(payload = {}) {
+  const type = String(payload.type || 'expense').trim();
+  const allowedTypes = ['expense', 'income', 'loan', 'borrow'];
+  if (!allowedTypes.includes(type)) {
+    return { ok: false, error: 'invalid_type', message: tr('সঠিক লেনদেনের ধরন নির্বাচন করো।') };
+  }
+  const entered = Number(payload.amount);
+  if (!Number.isFinite(entered) || entered <= 0) {
+    return { ok: false, error: 'invalid_amount', message: tr('সঠিক পরিমাণ লিখো।') };
+  }
+  const date = String(payload.date || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return { ok: false, error: 'invalid_date', message: tr('সঠিক তারিখ নির্বাচন করো।') };
+  }
+  const currency = payload.currency === 'BDT' ? 'BDT' : 'RMB';
+  const person = String(payload.person || '').trim();
+  if ((type === 'loan' || type === 'borrow') && !person) {
+    return {
+      ok: false,
+      error: 'missing_person',
+      message: tr(
+        type === 'borrow'
+          ? 'কার কাছ থেকে ধার নিয়েছ তার নাম লিখো।'
+          : 'যাকে টাকা ধার দিয়েছ তার নাম লিখো।'
+      ),
+    };
+  }
+  const defaultCats =
+    type === 'income'
+      ? INCOME_CATS
+      : type === 'loan' || type === 'borrow'
+      ? ['Money Lent / Borrowed']
+      : EXPENSE_CATS;
+  const category = String(payload.category || '').trim() || defaultCats[0];
+  const note =
+    String(payload.note || '').trim() ||
+    (type === 'loan'
+      ? appState.LANG === 'zh'
+        ? `借给 ${person}`
+        : appState.LANG === 'en'
+        ? `Lent to ${person}`
+        : `${person}-কে ধার দেওয়া`
+      : type === 'borrow'
+      ? appState.LANG === 'zh'
+        ? `向 ${person} 借入`
+        : appState.LANG === 'en'
+        ? `Borrowed from ${person}`
+        : `${person}-এর কাছ থেকে ধার নেওয়া`
+      : '');
+
+  const tx = {
+    id: nextTransactionId(),
+    type,
+    date,
+    category,
+    amount: toRmb(entered, currency, date),
+    currency,
+    originalAmount: entered,
+    note,
+    person: type === 'loan' || type === 'borrow' ? person : undefined,
+  };
+  appState.state.transactions.push(tx);
+  persist();
+  triggerRender();
+  return { ok: true, transaction: tx };
+}
+
+export function deleteTransaction(id) {
+  const numId = Number(id);
+  const before = appState.state.transactions.length;
+  appState.state.transactions = appState.state.transactions.filter((t) => t.id !== numId);
+  if (appState.state.transactions.length === before) {
+    return { ok: false, error: 'not_found', message: 'Transaction not found.' };
+  }
+  persist();
+  triggerRender();
+  return { ok: true, deletedId: numId };
+}
+
 export function removeTx(id) {
   if (confirm(tr('এই লেনদেনটি মুছে ফেলবে?'))) {
-    appState.state.transactions = appState.state.transactions.filter((t) => t.id !== id);
-    persist();
-    triggerRender();
+    deleteTransaction(id);
   }
 }
 
@@ -58,48 +135,19 @@ export function initTransactions() {
   // Form validation also runs in JavaScript because required hidden fields are not browser-validated.
   $('entryForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const entered = Number($('amount').value);
-    const currency = $('entryCurrency').value;
-    const type = $('type').value;
-    const person = $('loanPerson').value.trim();
-    const date = $('date').value;
-    if (!Number.isFinite(entered) || entered <= 0) return alert(tr('সঠিক পরিমাণ লিখো।'));
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return alert(tr('সঠিক তারিখ নির্বাচন করো।'));
-    if ((type === 'loan' || type === 'borrow') && !person) {
-      return alert(
-        tr(type === 'borrow' ? 'কার কাছ থেকে ধার নিয়েছ তার নাম লিখো।' : 'যাকে টাকা ধার দিয়েছ তার নাম লিখো।')
-      );
-    }
-    appState.state.transactions.push({
-      id: nextTransactionId(),
-      type,
-      date,
+    const res = addTransaction({
+      type: $('type').value,
+      date: $('date').value,
       category: $('category').value,
-      amount: toRmb(entered, currency, date),
-      currency,
-      originalAmount: entered,
-      note:
-        $('note').value.trim() ||
-        (type === 'loan'
-          ? appState.LANG === 'zh'
-            ? `借给 ${person}`
-            : appState.LANG === 'en'
-            ? `Lent to ${person}`
-            : `${person}-কে ধার দেওয়া`
-          : type === 'borrow'
-          ? appState.LANG === 'zh'
-            ? `向 ${person} 借入`
-            : appState.LANG === 'en'
-            ? `Borrowed from ${person}`
-            : `${person}-এর কাছ থেকে ধার নেওয়া`
-          : ''),
-      person: type === 'loan' || type === 'borrow' ? person : undefined,
+      amount: $('amount').value,
+      currency: $('entryCurrency').value,
+      note: $('note').value,
+      person: $('loanPerson').value,
     });
-    persist();
+    if (!res.ok) return alert(res.message);
     $('amount').value = '';
     $('note').value = '';
     $('loanPerson').value = '';
-    triggerRender();
   });
 
   $('clearForm').onclick = () => {

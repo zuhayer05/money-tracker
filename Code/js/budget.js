@@ -172,6 +172,148 @@ export function syncAllowance(m) {
   target.isBase = true;
 }
 
+export function addPlannedExpense(name, amount) {
+  const cleanName = String(name || '').trim();
+  if (!cleanName) {
+    return { ok: false, error: 'missing_name', message: tr('আগে একটি খরচ নির্বাচন করো।') };
+  }
+  const amt = Number(amount);
+  if (!Number.isFinite(amt) || amt <= 0) {
+    return { ok: false, error: 'invalid_amount', message: tr('সঠিক পরিমাণ লিখো।') };
+  }
+  const list = getPlanned().map((p) => [p[0], Number(p[1]) || 0]);
+  const ex = list.find((p) => p[0] === cleanName);
+  if (ex) ex[1] += amt;
+  else list.push([cleanName, amt]);
+  appState.state.planned = list;
+  persist();
+  triggerRender();
+  return { ok: true, name: cleanName, amount: ex ? ex[1] : amt, planned: list };
+}
+
+export function removePlannedExpense(name) {
+  const cleanName = String(name || '').trim();
+  if (!cleanName) {
+    return { ok: false, error: 'missing_name', message: tr('আগে একটি খরচ নির্বাচন করো।') };
+  }
+  const list = getPlanned().map((p) => [p[0], Number(p[1]) || 0]);
+  const next = list.filter((p) => p[0] !== cleanName);
+  if (next.length === list.length) {
+    return { ok: false, error: 'not_found', message: 'Planned expense not found.' };
+  }
+  appState.state.planned = next;
+  persist();
+  triggerRender();
+  return { ok: true, removed: cleanName, planned: next };
+}
+
+export function saveBudgetSettings(payload = {}) {
+  const month =
+    payload.month && /^\d{4}-\d{2}$/.test(payload.month) ? payload.month : selectedMonth();
+  const currency = payload.currency === 'BDT' ? 'BDT' : 'RMB';
+  const income = Number(payload.income ?? 0);
+  const newRate = Number(payload.rate);
+  const goal = Number(payload.goal ?? 0);
+
+  if (!Number.isFinite(income) || income < 0 || !Number.isFinite(goal) || goal < 0) {
+    return {
+      ok: false,
+      error: 'invalid_budget',
+      message:
+        appState.LANG === 'zh'
+          ? '收入和储蓄目标必须大于或等于 0。'
+          : appState.LANG === 'en'
+          ? 'Income and savings goal must be zero or greater.'
+          : 'আয় ও সঞ্চয়ের লক্ষ্য শূন্য বা তার বেশি হতে হবে।',
+    };
+  }
+  if (!Number.isFinite(newRate) || newRate <= 0) {
+    return {
+      ok: false,
+      error: 'invalid_rate',
+      message:
+        appState.LANG === 'zh'
+          ? '汇率必须大于 0。'
+          : appState.LANG === 'en'
+          ? 'Exchange rate must be greater than zero.'
+          : 'বিনিময় হার শূন্যের বেশি হতে হবে।',
+    };
+  }
+
+  appState.state.monthRates[month] = newRate;
+  setManualPairRate(newRate, MC(), SC());
+  appState.state.settings.income = currency === 'BDT' ? income / newRate : income;
+  appState.state.settings.incomeCurrency = currency;
+  appState.state.settings.goal = goal;
+  appState.state.settings.saved = true;
+  syncAllowance(month);
+  persist();
+  triggerRender();
+  return {
+    ok: true,
+    month,
+    currency,
+    income: appState.state.settings.income,
+    rate: newRate,
+    goal,
+    message:
+      appState.LANG === 'zh'
+        ? `${month} 的设置已保存。基础预算已换算为 ${MC()} 并保存。`
+        : appState.LANG === 'en'
+        ? `Settings for ${month} saved. The base budget has been converted to ${MC()} and stored.`
+        : `${month} মাসের সেটিংস সেভ হয়েছে। বাজেটের মূল হিসাব ${MC()}-তে রূপান্তর করে রাখা হয়েছে।`,
+  };
+}
+
+export function addMonthlyAllowance(month = null) {
+  const m = month && /^\d{4}-\d{2}$/.test(month) ? month : selectedMonth();
+  if (!(Number(appState.state.settings.income) > 0)) {
+    return {
+      ok: false,
+      error: 'no_income',
+      message:
+        appState.LANG === 'zh'
+          ? '请先填写每月收入并保存设置。'
+          : appState.LANG === 'en'
+          ? 'Enter your monthly income and save settings first.'
+          : 'আগে মাসিক আয় লিখে সেটিংস সেভ করো।',
+    };
+  }
+  if (
+    appState.state.transactions.some(
+      (t) => t.type === 'income' && t.category === 'Family Allowance' && t.date.slice(0, 7) === m
+    )
+  ) {
+    return {
+      ok: false,
+      error: 'already_added',
+      message: tr('এই মাসের Family Allowance ইতিমধ্যে যোগ করা আছে।'),
+    };
+  }
+  const tx = {
+    id: nextTransactionId(),
+    type: 'income',
+    date: `${m}-01`,
+    category: 'Family Allowance',
+    amount: Number(appState.state.settings.income) || 0,
+    currency: appState.state.settings.incomeCurrency || 'RMB',
+    originalAmount: fromRmb(
+      Number(appState.state.settings.income) || 0,
+      appState.state.settings.incomeCurrency || 'RMB'
+    ),
+    note: tr('মাসিক হাতখরচ'),
+    isBase: true,
+  };
+  appState.state.transactions.push(tx);
+  persist();
+  triggerRender();
+  return {
+    ok: true,
+    transaction: tx,
+    message: tr('এই মাসের আয় যোগ হয়েছে। মনে রেখো, উপরের বাজেটের সঙ্গে এই আয় যোগ হবে।'),
+  };
+}
+
 export function initBudget() {
   $('planPickBtn').onclick = () => {
     let name = $('planPickCat').value;
@@ -180,98 +322,27 @@ export function initBudget() {
       name = (prompt(tr('খরচের নাম লিখো')) || '').trim();
       if (!name) return;
     }
-    const amt = Number($('planPickAmt').value);
-    if (!amt || amt <= 0) return alert(tr('সঠিক পরিমাণ লিখো।'));
-    const list = getPlanned().map((p) => [p[0], Number(p[1]) || 0]);
-    const ex = list.find((p) => p[0] === name);
-    if (ex) ex[1] += amt;
-    else list.push([name, amt]);
-    appState.state.planned = list;
+    const res = addPlannedExpense(name, $('planPickAmt').value);
+    if (!res.ok) return alert(res.message);
     $('planPickAmt').value = '';
     $('planPickCat').value = '';
-    persist();
-    triggerRender();
   };
 
   $('editPlanned').addEventListener('click', openPlanEditor);
 
   $('saveSettings').onclick = () => {
-    const currency = $('incomeCurrency').value;
-    const income = Number($('monthlyIncome').value || 0);
-    const newRate = Number($('rate').value);
-    const goal = Number($('savingGoal').value || 0);
-    if (!Number.isFinite(income) || income < 0 || !Number.isFinite(goal) || goal < 0) {
-      return alert(
-        appState.LANG === 'zh'
-          ? '收入和储蓄目标必须大于或等于 0。'
-          : appState.LANG === 'en'
-          ? 'Income and savings goal must be zero or greater.'
-          : 'আয় ও সঞ্চয়ের লক্ষ্য শূন্য বা তার বেশি হতে হবে।'
-      );
-    }
-    if (!Number.isFinite(newRate) || newRate <= 0) {
-      return alert(
-        appState.LANG === 'zh'
-          ? '汇率必须大于 0。'
-          : appState.LANG === 'en'
-          ? 'Exchange rate must be greater than zero.'
-          : 'বিনিময় হার শূন্যের বেশি হতে হবে।'
-      );
-    }
-    appState.state.monthRates[selectedMonth()] = newRate;
-    setManualPairRate(newRate, MC(), SC());
-    appState.state.settings.income = currency === 'BDT' ? income / newRate : income;
-    appState.state.settings.incomeCurrency = currency;
-    appState.state.settings.goal = goal;
-    appState.state.settings.saved = true;
-    syncAllowance(selectedMonth());
-    persist();
-    triggerRender();
-    alert(
-      appState.LANG === 'zh'
-        ? `${selectedMonth()} 的设置已保存。基础预算已换算为 ${MC()} 并保存。`
-        : appState.LANG === 'en'
-        ? `Settings for ${selectedMonth()} saved. The base budget has been converted to ${MC()} and stored.`
-        : `${selectedMonth()} মাসের সেটিংস সেভ হয়েছে। বাজেটের মূল হিসাব ${MC()}-তে রূপান্তর করে রাখা হয়েছে।`
-    );
+    const res = saveBudgetSettings({
+      currency: $('incomeCurrency').value,
+      income: $('monthlyIncome').value || 0,
+      rate: $('rate').value,
+      goal: $('savingGoal').value || 0,
+      month: selectedMonth(),
+    });
+    alert(res.message);
   };
 
   $('addAllowance').onclick = () => {
-    const m = selectedMonth();
-    if (!(Number(appState.state.settings.income) > 0)) {
-      alert(
-        appState.LANG === 'zh'
-          ? '请先填写每月收入并保存设置。'
-          : appState.LANG === 'en'
-          ? 'Enter your monthly income and save settings first.'
-          : 'আগে মাসিক আয় লিখে সেটিংস সেভ করো।'
-      );
-      return;
-    }
-    if (
-      appState.state.transactions.some(
-        (t) => t.type === 'income' && t.category === 'Family Allowance' && t.date.slice(0, 7) === m
-      )
-    ) {
-      alert(tr('এই মাসের Family Allowance ইতিমধ্যে যোগ করা আছে।'));
-      return;
-    }
-    appState.state.transactions.push({
-      id: nextTransactionId(),
-      type: 'income',
-      date: `${m}-01`,
-      category: 'Family Allowance',
-      amount: Number(appState.state.settings.income) || 0,
-      currency: appState.state.settings.incomeCurrency || 'RMB',
-      originalAmount: fromRmb(
-        Number(appState.state.settings.income) || 0,
-        appState.state.settings.incomeCurrency || 'RMB'
-      ),
-      note: tr('মাসিক হাতখরচ'),
-      isBase: true,
-    });
-    persist();
-    triggerRender();
-    alert(tr('এই মাসের আয় যোগ হয়েছে। মনে রেখো, উপরের বাজেটের সঙ্গে এই আয় যোগ হবে।'));
+    const res = addMonthlyAllowance(selectedMonth());
+    alert(res.message);
   };
 }

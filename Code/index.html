@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="./css/dashboard.css">
   <link rel="stylesheet" href="./css/themes.css">
   <link rel="stylesheet" href="./css/responsive.css">
+  <link rel="stylesheet" href="./css/ai-chat.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -275,6 +276,21 @@
     </div>
     <div class="foot-name" aria-hidden="true">Zuhayer Salim</div>
   </footer>
+
+  <button type="button" class="ai-chat-fab" id="aiChatToggle" aria-expanded="false" aria-controls="aiChatPanel" aria-label="AI Assistant" title="AI Assistant">✦</button>
+  <aside class="ai-chat-panel" id="aiChatPanel" aria-label="AI Assistant" hidden>
+    <div class="ai-chat-head">
+      <strong>AI Assistant</strong>
+      <button type="button" class="secondary small ai-chat-close" id="aiChatClose" aria-label="Close">✕</button>
+    </div>
+    <div class="ai-chat-log" id="aiChatLog" aria-live="polite">
+      <div class="ai-msg ai-msg-bot">Type in English, বাংলা, Banglish, or 中文. Every change asks for your confirmation first.</div>
+    </div>
+    <form class="ai-chat-form" id="aiChatForm">
+      <input id="aiChatInput" type="text" maxlength="500" placeholder="e.g. Spent 50 on lunch" autocomplete="off">
+      <button type="submit" id="aiChatSend" class="small">Send</button>
+    </form>
+  </aside>
 </div>
 
 <div class="pm-overlay" id="currencyModal" hidden role="dialog" aria-modal="true" aria-labelledby="cmTitle">

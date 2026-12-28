@@ -29,6 +29,7 @@ import {
 import { renderSmartPreview, initImportExport } from './import-export.js';
 import { initNotifications } from './notifications.js';
 import { initAuth } from './auth.js';
+import { initAiChat } from './ai-chat.js';
 
 const CAN_HOVER =
   window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches;
@@ -534,6 +535,7 @@ function bootstrap() {
   initLang();
   initMenus();
   initColumnBalancer();
+  initAiChat();
   initAuth();
 }
 

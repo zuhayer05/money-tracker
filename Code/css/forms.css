@@ -1,0 +1,323 @@
+input,
+select,
+button {
+  font: inherit;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  background: #fff;
+  color: var(--ink);
+}
+
+input,
+select {
+  background: #FBFFFE;
+  color: #0C4137;
+  border-color: #C5E8DE;
+}
+
+input:focus,
+select:focus {
+  outline: 2px solid rgba(6, 214, 160, 0.32);
+  border-color: #06D6A0;
+}
+
+button {
+  cursor: pointer;
+  background: #0C4137;
+  color: #F8FFFD;
+  border: 0;
+  font-weight: 650;
+}
+
+button:hover {
+  background: #126454;
+}
+
+button.secondary {
+  background: #D9F8EE;
+  color: #0C4137;
+}
+
+button.secondary:hover {
+  background: #BDF1DF;
+}
+
+button.danger {
+  background: #FCEBED;
+  color: #B6404C;
+}
+
+button.small {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  padding-right: 42px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%230C4137' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 16px center !important;
+  background-size: 16px 16px !important;
+}
+
+.formgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.field.full {
+  grid-column: 1 / -1;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.entry-type-select {
+  font-weight: 700;
+  background: #E6FBF6;
+  border-color: #9ADFC8;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.settings .field {
+  min-width: 0;
+}
+
+.settings .field label {
+  min-height: 30px;
+  line-height: 1.35;
+}
+
+input[type="date"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-width: 0;
+}
+
+input[type="date"]::-webkit-datetime-edit {
+  padding: 0;
+}
+
+textarea {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.password-input-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.password-input-wrap #togglePasswordBtn {
+  position: absolute !important;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 4px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #52766E !important;
+  cursor: pointer;
+  box-shadow: none !important;
+  outline: none !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  transition: color 0.15s ease !important;
+}
+
+.password-input-wrap #togglePasswordBtn:hover {
+  background: transparent !important;
+  color: #06A884 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.password-input-wrap #togglePasswordBtn:focus,
+.password-input-wrap #togglePasswordBtn:focus-visible {
+  background: transparent !important;
+  color: #52766E !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.password-input-wrap #togglePasswordBtn svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.auth-options-row input[type="checkbox"] {
+  flex: none;
+}
+
+/* Auth gate: always light palette */
+#authGate,
+body.dark-mode #authGate {
+  --ink: #0C4137;
+  --muted: #52766E;
+  --line: #C5E8DE;
+  --blue: #0C4137;
+  --card: #F8FFFD;
+  color-scheme: light;
+  background: linear-gradient(145deg, #0C4137 0%, #06251F 58%, #06D6A0 160%) !important;
+}
+
+#authGate > div,
+body.dark-mode #authGate > div {
+  background: #F8FFFD !important;
+  border: 1px solid #BDE8DA !important;
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.18) !important;
+  color: #0C4137 !important;
+}
+
+#authGate img,
+body.dark-mode #authGate img {
+  mix-blend-mode: multiply;
+  filter: none !important;
+}
+
+#authGate h2,
+body.dark-mode #authGate h2 {
+  color: #0C4137 !important;
+}
+
+#authGate p,
+body.dark-mode #authGate p {
+  color: #52766E !important;
+}
+
+#authGate label,
+body.dark-mode #authGate label,
+#authGate .field label,
+body.dark-mode #authGate .field label {
+  color: #52766E !important;
+}
+
+#authGate input,
+body.dark-mode #authGate input {
+  background: #FBFFFE !important;
+  color: #0C4137 !important;
+  border: 1px solid #C5E8DE !important;
+}
+
+#authGate input:focus,
+body.dark-mode #authGate input:focus {
+  outline: 2px solid rgba(6, 214, 160, 0.32) !important;
+  border-color: #06D6A0 !important;
+}
+
+#authGate button,
+body.dark-mode #authGate button {
+  background: #0C4137 !important;
+  color: #F8FFFD !important;
+  border: 0 !important;
+}
+
+#authGate button:hover,
+body.dark-mode #authGate button:hover {
+  background: #126454 !important;
+}
+
+#authGate button.secondary,
+body.dark-mode #authGate button.secondary {
+  background: #D9F8EE !important;
+  color: #0C4137 !important;
+  border: 0 !important;
+}
+
+#authGate button.secondary:hover,
+body.dark-mode #authGate button.secondary:hover {
+  background: #BDF1DF !important;
+}
+
+#authGate button.google-btn,
+body.dark-mode #authGate button.google-btn {
+  background: #FFFFFF !important;
+  color: #1F2937 !important;
+  border: 1px solid #C5E8DE !important;
+}
+
+#authGate button.google-btn:hover,
+body.dark-mode #authGate button.google-btn:hover {
+  background: #F1FBF7 !important;
+}
+
+#authGate .password-input-wrap #togglePasswordBtn:not(:hover),
+#authGate .password-input-wrap #togglePasswordBtn:focus:not(:hover),
+#authGate .password-input-wrap #togglePasswordBtn:focus-visible:not(:hover),
+body.dark-mode #authGate .password-input-wrap #togglePasswordBtn:not(:hover),
+body.dark-mode #authGate .password-input-wrap #togglePasswordBtn:focus:not(:hover),
+body.dark-mode #authGate .password-input-wrap #togglePasswordBtn:focus-visible:not(:hover) {
+  color: #52766E !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+#authGate .password-input-wrap #togglePasswordBtn:hover,
+body.dark-mode #authGate .password-input-wrap #togglePasswordBtn:hover {
+  color: #06A884 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}

@@ -1,0 +1,145 @@
+@media (max-width: 800px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .main {
+    grid-template-columns: 1fr;
+  }
+  .settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .col {
+    display: contents;
+  }
+}
+
+@media (max-width: 650px) {
+  .top,
+  header.top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    min-height: 132px;
+    padding: 6px 56px 0;
+    gap: 0;
+  }
+  .top .brand {
+    order: 1;
+  }
+  .top .today-date,
+  .brand .today-date,
+  body.dark-mode .brand .today-date {
+    order: 2;
+    align-self: center;
+    margin-top: 14px;
+    font-size: 16px;
+    letter-spacing: 0.2em;
+    padding-left: 0.2em;
+  }
+  .top .profile-wrap,
+  header.top .profile-wrap {
+    padding-top: 0;
+    gap: 8px;
+  }
+  .notification-menu > summary,
+  .profile-menu summary {
+    width: 48px;
+    height: 48px;
+  }
+  .avatar {
+    width: 38px;
+    height: 38px;
+  }
+  .brand h1 {
+    font-size: 30px;
+    margin-bottom: 8px;
+  }
+  .brand p {
+    font-size: 13px;
+  }
+  .history-tools {
+    width: 100%;
+    align-items: stretch;
+  }
+  .month-filter {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .month-filter input {
+    flex: 1;
+    max-width: none;
+  }
+  .history-date-picker {
+    width: 100%;
+    display: block;
+  }
+  .history-date-trigger {
+    width: 100%;
+  }
+  .calendar-popover {
+    width: min(310px, calc(100vw - 48px));
+  }
+  .history-tools select {
+    flex: 1;
+    min-width: 130px;
+  }
+  .site-footer .foot-name {
+    font-size: 13.2vw;
+    height: 10.6vw;
+    margin-top: 34px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .wrap {
+    padding: 17px 12px 35px;
+  }
+  .grid {
+    gap: 9px;
+  }
+  .card {
+    padding: 13px;
+  }
+  .stat .value {
+    font-size: 20px;
+  }
+  .formgrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .field.full {
+    grid-column: 1 / -1;
+  }
+  .settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 9px;
+  }
+  .settings .field label {
+    min-height: 38px;
+    font-size: 11px;
+  }
+  .brand h1 {
+    font-size: 26px;
+  }
+  .brand-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+  }
+  .site-footer {
+    margin-bottom: -35px;
+    padding-top: 140px;
+  }
+  .site-footer .foot-social a {
+    width: 40px;
+    height: 40px;
+  }
+  .site-footer .foot-social svg {
+    width: 19px;
+    height: 19px;
+  }
+}

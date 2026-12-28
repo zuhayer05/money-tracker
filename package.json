@@ -1,0 +1,11 @@
+{
+  "name": "money-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal finance and debt tracker with Supabase cloud sync.",
+  "scripts": {
+    "check": "node --check Code/js/*.js Code/sw.js",
+    "dev": "npx --yes serve Code -l 4173"
+  }
+}

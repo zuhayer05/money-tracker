@@ -9,35 +9,58 @@ import { nextTransactionId } from './transactions.js';
 let debtSyncInFlight = Promise.resolve();
 
 /**
+ * Normalize a person name for display while never replacing a provided name.
+ * Only truly missing/blank historical entries fall back to "Unknown".
+ */
+function displayPersonName(raw) {
+  const trimmed = String(raw ?? '').trim();
+  return trimmed || 'Unknown';
+}
+
+/**
+ * Group debt transactions by direction using a trimmed, case-insensitive key.
+ * Preserves the first-seen trimmed display name for each person.
+ */
+export function groupDebtsByPerson(transactions, positiveType, negativeType) {
+  const groups = new Map();
+  (transactions || []).forEach((t) => {
+    if (!t || (t.type !== positiveType && t.type !== negativeType)) return;
+    const display = displayPersonName(t.person);
+    const key = display.toLowerCase();
+    const delta = t.type === positiveType ? Number(t.amount || 0) : -Number(t.amount || 0);
+    const existing = groups.get(key);
+    if (existing) {
+      existing.amount += delta;
+    } else {
+      groups.set(key, { person: display, amount: delta });
+    }
+  });
+  return [...groups.values()];
+}
+
+/**
  * Compute active per-person debt balances from transactions.
  * Returned amounts are in the user's main currency (MC()).
  */
 export function computeDebtBalances(transactions, currencyCode = MC()) {
-  const balances = new Map();
-  const add = (kind, person, amount) => {
-    const name = String(person || 'Unknown').trim() || 'Unknown';
-    const key = `${kind}::${name}`;
-    balances.set(key, (balances.get(key) || 0) + Number(amount || 0));
+  const result = [];
+  const pushGroup = (kind, positiveType, negativeType) => {
+    groupDebtsByPerson(transactions, positiveType, negativeType)
+      .filter((g) => g.amount > 0.001)
+      .forEach((g) => {
+        result.push({
+          id: `tracker-${kind}-${encodeURIComponent(g.person)}`,
+          type: kind,
+          person_name: g.person,
+          remaining_amount: Number(g.amount.toFixed(2)),
+          currency: currencyCode,
+          is_settled: false,
+        });
+      });
   };
-  (transactions || []).forEach((t) => {
-    if (t.type === 'loan') add('lent', t.person, t.amount);
-    else if (t.type === 'borrow') add('borrowed', t.person, t.amount);
-    else if (t.type === 'repayment') add('lent', t.person, -Number(t.amount || 0));
-    else if (t.type === 'borrowRepayment') add('borrowed', t.person, -Number(t.amount || 0));
-  });
-  return [...balances.entries()]
-    .filter(([, amount]) => amount > 0.001)
-    .map(([key, amount]) => {
-      const [kind, person] = key.split('::');
-      return {
-        id: `tracker-${kind}-${encodeURIComponent(person)}`,
-        type: kind,
-        person_name: person,
-        remaining_amount: Number(amount.toFixed(2)),
-        currency: currencyCode,
-        is_settled: false,
-      };
-    });
+  pushGroup('lent', 'loan', 'repayment');
+  pushGroup('borrowed', 'borrow', 'borrowRepayment');
+  return result;
 }
 
 async function runSyncUserDebts() {
@@ -180,24 +203,17 @@ export function payBorrow(person, amount) {
 export function renderDebts() {
   const loans = appState.state.transactions.filter((t) => t.type === 'loan');
   const repayments = appState.state.transactions.filter((t) => t.type === 'repayment');
-  const people = {};
-  loans.forEach((t) => {
-    const person = t.person || 'Unknown';
-    people[person] = (people[person] || 0) + t.amount;
-  });
-  repayments.forEach((t) => {
-    const person = t.person || 'Unknown';
-    people[person] = (people[person] || 0) - t.amount;
-  });
   const totalLent = loans.reduce((a, t) => a + t.amount, 0);
   const totalReturned = repayments.reduce((a, t) => a + t.amount, 0);
   $('loanTotal').textContent = `${money(Math.max(0, totalLent - totalReturned))} ${MC()}`;
   $('loanReturned').textContent = `${money(totalReturned)} ${MC()}`;
-  const active = Object.entries(people).filter(([, v]) => v > 0.001);
+  const active = groupDebtsByPerson(appState.state.transactions, 'loan', 'repayment').filter(
+    (g) => g.amount > 0.001
+  );
   $('loanList').innerHTML = active.length
     ? active
         .map(
-          ([person, amount]) =>
+          ({ person, amount }) =>
             `<div class="barrow"><div class="barhead"><strong>${escapeHtml(person)}</strong><strong>${money(
               amount
             )} ${MC()} ${tr('পাওনা')}</strong></div><button class="secondary small" type="button" data-repay-person="${encodeURIComponent(
@@ -209,24 +225,19 @@ export function renderDebts() {
 
   const borrows = appState.state.transactions.filter((t) => t.type === 'borrow');
   const borrowPayments = appState.state.transactions.filter((t) => t.type === 'borrowRepayment');
-  const debts = {};
-  borrows.forEach((t) => {
-    const person = t.person || 'Unknown';
-    debts[person] = (debts[person] || 0) + t.amount;
-  });
-  borrowPayments.forEach((t) => {
-    const person = t.person || 'Unknown';
-    debts[person] = (debts[person] || 0) - t.amount;
-  });
   const totalBorrowed = borrows.reduce((a, t) => a + t.amount, 0);
   const totalBorrowPaid = borrowPayments.reduce((a, t) => a + t.amount, 0);
   $('borrowTotal').textContent = `${money(Math.max(0, totalBorrowed - totalBorrowPaid))} ${MC()}`;
   $('borrowReturned').textContent = `${money(totalBorrowPaid)} ${MC()}`;
-  const debtActive = Object.entries(debts).filter(([, v]) => v > 0.001);
+  const debtActive = groupDebtsByPerson(
+    appState.state.transactions,
+    'borrow',
+    'borrowRepayment'
+  ).filter((g) => g.amount > 0.001);
   $('borrowList').innerHTML = debtActive.length
     ? debtActive
         .map(
-          ([person, amount]) =>
+          ({ person, amount }) =>
             `<div class="barrow"><div class="barhead"><strong>${escapeHtml(person)}</strong><strong>${money(
               amount
             )} ${MC()} ${tr('দিতে হবে')}</strong></div><button class="secondary small" type="button" data-borrow-person="${encodeURIComponent(

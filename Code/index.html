@@ -139,6 +139,20 @@
           <div class="field"><label id="rateLabel" for="rate"></label><input id="rate" type="number" min="0.01" step="0.01"></div>
           <div class="field"><label id="goalLabel" for="savingGoal"></label><input id="savingGoal" type="number" min="0" step="0.01"></div>
         </div>
+        <div class="rate-status-bar" id="rateStatusBar">
+          <div class="rate-status-info">
+            <span class="rate-mode-badge" id="rateModeBadge">AUTO</span>
+            <span id="rateStatusText"></span>
+          </div>
+          <div class="rate-status-controls">
+            <div class="rate-mode-tabs" role="group" aria-label="Exchange rate mode">
+              <button type="button" class="secondary small on" id="rateModeAuto" aria-pressed="true">AUTO</button>
+              <button type="button" class="secondary small" id="rateModeManual" aria-pressed="false">MANUAL</button>
+            </div>
+            <button type="button" class="secondary small" id="rateRefreshBtn" aria-label="Refresh exchange rate">↻</button>
+          </div>
+        </div>
+        <p class="rate-fetch-msg hint" id="rateFetchMsg" hidden></p>
         <div class="actions"><button id="saveSettings" type="button">সেটিংস সেভ</button><button class="secondary" id="addAllowance" type="button">এই মাসের আয় যোগ করো</button></div>
         <p class="hint">শুরুতে মাসিক আয় ও সঞ্চয়ের লক্ষ্য 0 থাকে। নিজের আয় বসিয়ে সেটিংস সেভ করো। প্রতিটি মাসের এক্সচেঞ্জ রেট আলাদাভাবে সেভ হবে। মাস বদলালে সেই মাসের সংরক্ষিত রেট দেখাবে। আয় যোগ করার বোতামটি ব্যবহার করলে নির্বাচিত মাসে নির্ধারিত আয় এন্ট্রি তৈরি হবে।</p>
       </div>

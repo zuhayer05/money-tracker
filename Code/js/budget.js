@@ -3,7 +3,7 @@ import { appState, triggerRender } from './state.js';
 import { persist } from './storage.js';
 import { $, escapeHtml, money, selectedMonth } from './utils.js';
 import { tr } from './i18n.js';
-import { MC, fromRmb } from './currency.js';
+import { MC, SC, fromRmb, setManualPairRate } from './currency.js';
 import { nextTransactionId } from './transactions.js';
 
 export function getPlanned() {
@@ -219,6 +219,7 @@ export function initBudget() {
       );
     }
     appState.state.monthRates[selectedMonth()] = newRate;
+    setManualPairRate(newRate, MC(), SC());
     appState.state.settings.income = currency === 'BDT' ? income / newRate : income;
     appState.state.settings.incomeCurrency = currency;
     appState.state.settings.goal = goal;

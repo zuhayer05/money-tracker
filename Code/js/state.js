@@ -11,6 +11,10 @@ export function normalizeState(d) {
     ? obj.transactions.filter((t) => t && typeof t.date === 'string')
     : [];
   obj.monthRates = obj.monthRates && typeof obj.monthRates === 'object' ? obj.monthRates : {};
+  const rawEr = obj.exchangeRates && typeof obj.exchangeRates === 'object' ? obj.exchangeRates : {};
+  obj.exchangeRates = {
+    pairs: rawEr.pairs && typeof rawEr.pairs === 'object' ? rawEr.pairs : {},
+  };
   obj.profile = Object.assign(
     { nickname: '', avatar: '', mainCur: 'RMB', secondCur: 'BDT' },
     obj.profile && typeof obj.profile === 'object' ? obj.profile : {}

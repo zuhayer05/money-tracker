@@ -1,10 +1,11 @@
 import { appState, normalizeState, triggerRender } from './state.js';
-import { loadLocalState, saveCloudState } from './storage.js';
+import { loadLocalState, saveCloudState, persist } from './storage.js';
 import { supabaseClient } from './supabase.js';
 import { $ } from './utils.js';
 import { tr } from './i18n.js';
 import { applyTheme } from './theme.js';
 import { syncUserDebts } from './debts.js';
+import { maybeRefreshDailyRate } from './currency.js';
 
 export function setAuthMessage(msg, isError = false) {
   const box = $('authMessage');
@@ -151,6 +152,9 @@ export async function startTracker(session) {
 
   appState.cloudReady = true;
   syncUserDebts().catch((err) => console.error('Initial debt sync failed:', err));
+  maybeRefreshDailyRate({ force: false, persistFn: persist }).catch((err) =>
+    console.error('Daily exchange rate refresh failed:', err)
+  );
   try {
     triggerRender();
   } catch (err) {

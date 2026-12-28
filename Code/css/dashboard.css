@@ -1,61 +1,136 @@
 .stat .label {
   font-size: 12px;
+  font-weight: 600;
   color: var(--muted);
-  margin-bottom: 9px;
+  margin-bottom: 8px;
 }
 
 .stat .value {
   font-size: 25px;
   font-weight: 800;
   letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat .value.blue {
-  color: #0C8F70;
+  color: var(--blue);
 }
 
 .stat .sub {
   font-size: 12px;
   color: var(--muted);
   margin-top: 5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .barrow {
-  margin: 13px 0;
+  margin: 12px 0;
 }
 
 .barhead {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
   font-size: 13px;
   margin-bottom: 7px;
+  font-variant-numeric: tabular-nums;
 }
 
 .track {
   height: 9px;
-  background: #DCEFE9;
-  border-radius: 99px;
+  background: var(--surface-alt);
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
 .fill {
   height: 100%;
-  border-radius: 99px;
-  background: #06D6A0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
 }
 
 .fill.greenfill {
-  background: #078B68;
+  background: var(--green);
 }
 
 .fill.redfill {
-  background: #C6535B;
+  background: var(--red);
+}
+
+/* Debt & Receivable section */
+.debt-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.debt-stat {
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.debt-stat .label {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.debt-stat .value {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.debt-subtitle {
+  margin-bottom: 10px;
+}
+
+.divider {
+  height: 1px;
+  background: var(--line);
+  margin: 16px 0;
+}
+
+.debt-list .barrow {
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin: 8px 0;
+}
+
+.debt-list .barrow .barhead {
+  margin-bottom: 8px;
+  color: var(--ink);
 }
 
 /* Tables & History */
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.history-header .section-title {
+  margin: 0;
+}
+
 .tablewrap {
-  overflow: auto;
-  border-radius: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 
 table {
@@ -68,26 +143,39 @@ table {
 th,
 td {
   text-align: left;
-  padding: 11px 9px;
-  border-bottom: 1px solid #D7EEE6;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 
-th {
+thead th {
   font-size: 11px;
-  color: #52766E;
+  color: var(--muted);
   font-weight: 700;
+  background: var(--surface-alt);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:hover {
+  background: var(--surface-hover);
 }
 
 td.amount {
   text-align: right;
-  font-weight: 700;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
 }
 
 .empty {
   text-align: center;
   color: var(--muted);
-  padding: 25px;
+  padding: 28px 16px;
+  font-size: 13px;
 }
 
 .history-tools {
@@ -127,23 +215,25 @@ td.amount {
   align-items: center;
   gap: 10px;
   min-width: 205px;
+  min-height: 42px;
   justify-content: space-between;
-  padding: 10px 13px;
-  background: #E6FBF6;
-  color: #0C4137;
-  border: 1px solid #BDE8DA;
-  border-radius: 14px;
+  padding: 9px 13px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   font-weight: 650;
+}
+
+.history-date-trigger:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--accent);
 }
 
 .calendar-icon,
 .calendar-chevron {
-  font-size: 19px;
-  color: #0C7258;
-}
-
-.calendar-chevron {
   font-size: 18px;
+  color: var(--blue);
 }
 
 .calendar-popover {
@@ -153,10 +243,10 @@ td.amount {
   left: 0;
   width: 310px;
   padding: 14px;
-  background: #F8FFFD;
-  border: 1px solid #C5E8DE;
-  border-radius: 17px;
-  box-shadow: 0 14px 38px rgba(23, 32, 51, 0.16);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
 }
 
 .calendar-popover[hidden] {
@@ -175,14 +265,20 @@ td.amount {
 }
 
 .calendar-nav {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
   padding: 0;
-  border-radius: 10px;
-  background: #D9F8EE;
-  color: #0C4137;
-  font-size: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-size: 22px;
   line-height: 1;
+}
+
+.calendar-nav:hover:not(:disabled) {
+  background: var(--surface-hover);
 }
 
 .calendar-weekdays,
@@ -201,32 +297,34 @@ td.amount {
 }
 
 .calendar-days button {
-  height: 34px;
+  height: 36px;
+  min-height: 36px;
   padding: 0;
   background: transparent;
-  color: #0C4137;
+  color: var(--ink);
   border-radius: 50%;
   font-size: 13px;
   font-weight: 500;
 }
 
-.calendar-days button:hover {
-  background: #D9F8EE;
-  color: #0C7258;
+.calendar-days button:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--blue);
 }
 
 .calendar-days button.selected {
-  background: #0C4137;
-  color: #F8FFFD;
+  background: var(--primary);
+  color: #FFFFFF;
 }
 
 .calendar-days button.today:not(.selected) {
-  border: 1px solid #06D6A0;
-  color: #0C7258;
+  border: 1px solid var(--accent);
+  color: var(--blue);
 }
 
 .calendar-days button.outside {
-  color: #b5bdca;
+  color: var(--muted);
+  opacity: 0.55;
 }
 
 .calendar-days button:disabled {
@@ -238,30 +336,31 @@ td.amount {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  border-top: 1px solid #D7EEE6;
+  border-top: 1px solid var(--line);
   padding-top: 10px;
   margin-top: 10px;
 }
 
 .calendar-foot button {
   font-size: 12px;
-  padding: 8px 10px;
+  min-height: 36px;
+  padding: 7px 10px;
 }
 
 .calendar-today {
-  background: #D9F8EE;
-  color: #0C4137;
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 
 .calendar-clear {
-  background: #EDF8F4;
-  color: #52766E;
+  background: var(--surface-alt);
+  color: var(--muted);
 }
 
 /* Planned monthly expenses */
 .plan-add {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 92px auto;
+  grid-template-columns: minmax(0, 1fr) 96px auto;
   gap: 8px;
   margin: 12px 0 0;
   align-items: center;
@@ -290,7 +389,7 @@ td.amount {
 
 .plan-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 92px 38px;
+  grid-template-columns: minmax(0, 1fr) 96px 40px;
   gap: 8px;
   margin: 0 0 8px;
   align-items: center;
@@ -368,6 +467,7 @@ td.amount {
   font-weight: 800;
   letter-spacing: -0.5px;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .legend-row {
@@ -375,17 +475,17 @@ td.amount {
   grid-template-columns: 54px minmax(0, 1fr) auto;
   gap: 14px;
   align-items: center;
-  padding: 9px 0;
+  padding: 9px 6px;
   font-size: 14px;
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   transition: background 0.15s ease;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
 
 .legend-row.active {
-  background: rgba(127, 127, 127, 0.12);
+  background: var(--surface-hover);
 }
 
 .legend-chip {
@@ -407,6 +507,7 @@ td.amount {
 .legend-amt {
   font-weight: 750;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .donut .seg {
@@ -430,7 +531,7 @@ td.amount {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   flex-wrap: wrap;
   margin-top: 14px;
   padding-top: 14px;
@@ -447,7 +548,8 @@ td.amount {
 
 .pager-size select {
   width: auto;
-  padding: 7px 10px;
+  min-height: 36px;
+  padding: 6px 34px 6px 10px;
   font-size: 13px;
 }
 
@@ -458,15 +560,11 @@ td.amount {
 }
 
 .pager-nav button {
-  min-width: 34px;
+  min-width: 36px;
+  min-height: 36px;
   font-size: 16px;
   line-height: 1;
   padding: 6px 10px;
-}
-
-.pager-nav button:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 
 .pager-page {
@@ -529,8 +627,9 @@ td.amount {
   min-height: 44px;
   margin-top: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(127, 127, 127, 0.1);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -543,25 +642,32 @@ td.amount {
   display: inline-flex;
   gap: 4px;
   padding: 3px;
-  border-radius: 12px;
-  background: rgba(127, 127, 127, 0.12);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
   margin: 0 0 12px;
 }
 
 .mc-tabs button {
-  background: transparent !important;
-  color: var(--muted) !important;
-  box-shadow: none !important;
+  min-height: 34px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
   border: 0;
-  padding: 7px 16px;
-  border-radius: 9px;
+  padding: 6px 14px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 650;
 }
 
+.mc-tabs button:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
 .mc-tabs button.on {
-  background: var(--ink) !important;
-  color: var(--card) !important;
+  background: var(--primary);
+  color: #FFFFFF;
 }
 
 .mc-nav {
@@ -579,19 +685,15 @@ td.amount {
 }
 
 .mc-nav button {
-  background: transparent !important;
-  color: var(--ink) !important;
-  box-shadow: none !important;
+  background: var(--surface-alt);
+  color: var(--ink);
+  box-shadow: none;
   border: 1px solid var(--line);
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
   padding: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   font-size: 18px;
   line-height: 1;
-}
-
-.mc-nav button:disabled {
-  opacity: 0.3;
-  cursor: default;
 }

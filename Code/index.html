@@ -108,7 +108,7 @@
             <div class="field"><label for="category">ক্যাটাগরি</label><select id="category"></select></div>
             <div class="field"><label for="entryCurrency">টাকার মুদ্রা</label><select id="entryCurrency"><option value="RMB">RMB (¥)</option><option value="BDT">BDT (৳)</option></select></div>
             <div class="field"><label id="amountLabel" for="amount">পরিমাণ (RMB)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="যেমন 12.5" required></div>
-            <div class="field" id="loanPersonField" style="display:none"><label id="loanPersonLabel" for="loanPerson">ব্যক্তির নাম</label><input id="loanPerson" type="text" placeholder="ব্যক্তির নাম"></div>
+            <div class="field full" id="loanPersonField" style="display:none"><label id="loanPersonLabel" for="loanPerson">ব্যক্তির নাম</label><input id="loanPerson" type="text" placeholder="ব্যক্তির নাম"></div>
             <div class="field full"><label for="note">বিবরণ (ঐচ্ছিক)</label><input id="note" type="text" placeholder="যেমন দুপুরের খাবার, বাজার, বাসা থেকে টাকা"></div>
           </div>
           <div class="actions"><button type="submit">+ লেনদেন যোগ করো</button><button class="secondary" type="button" id="clearForm">ফর্ম পরিষ্কার</button></div>
@@ -161,26 +161,26 @@
 
       <div class="card" style="order:7">
         <h2 class="section-title">ধার দেওয়া টাকা / পাওনা</h2>
-        <div class="grid" style="grid-template-columns:repeat(2,1fr);margin:0 0 12px">
-          <div><div class="label">মোট পাওনা</div><div class="value amber" id="loanTotal">0 RMB</div></div>
-          <div><div class="label">ফেরত পেয়েছ</div><div class="value green" id="loanReturned">0 RMB</div></div>
+        <div class="grid debt-summary">
+          <div class="debt-stat"><div class="label">মোট পাওনা</div><div class="value amber" id="loanTotal">0 RMB</div></div>
+          <div class="debt-stat"><div class="label">ফেরত পেয়েছ</div><div class="value green" id="loanReturned">0 RMB</div></div>
         </div>
-        <div id="loanList" class="hint">এখনো কাউকে টাকা ধার দেওয়ার হিসাব নেই।</div>
-        <div class="divider" style="height:1px;background:var(--line);margin:14px 0"></div>
-        <h3 class="section-title" style="margin-bottom:10px">যাদের কাছ থেকে ধার নিয়েছ</h3>
-        <div class="grid" style="grid-template-columns:repeat(2,1fr);margin:0 0 12px">
-          <div><div class="label">এখনো ফেরত দিতে হবে</div><div class="value amber" id="borrowTotal">0 RMB</div></div>
-          <div><div class="label">ফেরত দিয়েছ</div><div class="value green" id="borrowReturned">0 RMB</div></div>
+        <div id="loanList" class="hint debt-list">এখনো কাউকে টাকা ধার দেওয়ার হিসাব নেই।</div>
+        <div class="divider"></div>
+        <h3 class="section-title debt-subtitle">যাদের কাছ থেকে ধার নিয়েছ</h3>
+        <div class="grid debt-summary">
+          <div class="debt-stat"><div class="label">এখনো ফেরত দিতে হবে</div><div class="value amber" id="borrowTotal">0 RMB</div></div>
+          <div class="debt-stat"><div class="label">ফেরত দিয়েছ</div><div class="value green" id="borrowReturned">0 RMB</div></div>
         </div>
-        <div id="borrowList" class="hint">এখনো কারো কাছ থেকে ধার নেওয়ার হিসাব নেই।</div>
+        <div id="borrowList" class="hint debt-list">এখনো কারো কাছ থেকে ধার নেওয়ার হিসাব নেই।</div>
         <p class="hint">ধার নেওয়া আয় নয়, এটি ফেরত দেওয়ার দায়। “ফেরত দিয়েছি” চাপলে বকেয়া কমবে।</p>
       </div>
     </div>
   </section>
 
   <section class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-      <h2 class="section-title" style="margin:0">লেনদেনের ইতিহাস</h2>
+    <div class="history-header">
+      <h2 class="section-title">লেনদেনের ইতিহাস</h2>
       <div class="history-tools">
         <div class="month-filter"><label for="month">মাস</label><input id="month" type="month"></div>
         <div class="history-date-picker" id="historyDatePicker">

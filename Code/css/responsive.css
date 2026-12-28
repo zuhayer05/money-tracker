@@ -1,6 +1,18 @@
+@media (min-width: 1440px) {
+  .wrap {
+    max-width: 1240px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .wrap {
+    padding: 20px 16px 44px;
+  }
+}
+
 @media (max-width: 800px) {
   .grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .main {
     grid-template-columns: 1fr;
@@ -14,6 +26,9 @@
   .col {
     display: contents;
   }
+  .history-header {
+    align-items: flex-start;
+  }
 }
 
 @media (max-width: 650px) {
@@ -23,7 +38,7 @@
     flex-direction: column;
     align-items: center;
     position: relative;
-    min-height: 132px;
+    min-height: 128px;
     padding: 6px 56px 0;
     gap: 0;
   }
@@ -35,10 +50,10 @@
   body.dark-mode .brand .today-date {
     order: 2;
     align-self: center;
-    margin-top: 14px;
-    font-size: 16px;
-    letter-spacing: 0.2em;
-    padding-left: 0.2em;
+    margin-top: 12px;
+    font-size: 15px;
+    letter-spacing: 0.18em;
+    padding-left: 0.18em;
   }
   .top .profile-wrap,
   header.top .profile-wrap {
@@ -55,8 +70,8 @@
     height: 38px;
   }
   .brand h1 {
-    font-size: 30px;
-    margin-bottom: 8px;
+    font-size: 28px;
+    margin-bottom: 6px;
   }
   .brand p {
     font-size: 13px;
@@ -79,13 +94,18 @@
   }
   .history-date-trigger {
     width: 100%;
+    min-width: 0;
   }
   .calendar-popover {
-    width: min(310px, calc(100vw - 48px));
+    width: min(310px, calc(100vw - 36px));
   }
   .history-tools select {
     flex: 1;
     min-width: 130px;
+  }
+  .pager {
+    justify-content: space-between;
+    gap: 10px;
   }
   .site-footer .foot-name {
     font-size: 13.2vw;
@@ -97,38 +117,38 @@
 
 @media (max-width: 480px) {
   .wrap {
-    padding: 17px 12px 35px;
+    padding: 16px 12px 35px;
   }
   .grid {
-    gap: 9px;
+    gap: 10px;
   }
   .card {
-    padding: 13px;
+    padding: 14px;
   }
   .stat .value {
     font-size: 20px;
   }
-  .formgrid {
-    grid-template-columns: 1fr 1fr;
-  }
-  .field.full {
-    grid-column: 1 / -1;
+  .debt-stat .value {
+    font-size: 16px;
   }
   .settings {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px 9px;
   }
   .settings .field label {
-    min-height: 38px;
+    min-height: 36px;
     font-size: 11px;
   }
   .brand h1 {
-    font-size: 26px;
+    font-size: 25px;
   }
   .brand-logo {
     width: 42px;
     height: 42px;
     border-radius: 11px;
+  }
+  button.small {
+    min-height: 40px;
   }
   .site-footer {
     margin-bottom: -35px;
@@ -141,5 +161,42 @@
   .site-footer .foot-social svg {
     width: 19px;
     height: 19px;
+  }
+}
+
+@media (max-width: 420px) {
+  .formgrid {
+    grid-template-columns: 1fr;
+  }
+  .plan-add {
+    grid-template-columns: minmax(0, 1fr) 84px;
+  }
+  .plan-add button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 360px) {
+  .top,
+  header.top {
+    padding: 6px 50px 0;
+  }
+  .grid,
+  .settings,
+  .debt-summary {
+    grid-template-columns: 1fr;
+  }
+  .settings .field label {
+    min-height: 0;
+  }
+  .actions > button {
+    flex: 1 1 100%;
+  }
+  .history-tools > button,
+  .history-tools > select {
+    width: 100%;
+  }
+  .pager {
+    justify-content: center;
   }
 }

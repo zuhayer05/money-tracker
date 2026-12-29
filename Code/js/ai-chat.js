@@ -3,7 +3,7 @@ import { supabaseClient } from './supabase.js';
 import { persist, saveCloudStateNow } from './storage.js';
 import { $, getTodayISO, selectedMonth, money } from './utils.js';
 import { addTransaction, deleteTransaction } from './transactions.js';
-import { recordRepayment, recordBorrowRepayment } from './debts.js';
+import { recordRepayment, recordBorrowRepayment, groupDebtsByPerson } from './debts.js';
 import {
   addPlannedExpense,
   removePlannedExpense,
@@ -17,6 +17,7 @@ import {
   setManualPairRate,
   maybeRefreshDailyRate,
   currentRate,
+  bdt,
 } from './currency.js';
 
 const AI_ENDPOINT = '/.netlify/functions/ai-intent';
@@ -78,9 +79,157 @@ function mapCurrencySlot(code) {
   return 'RMB';
 }
 
+export function answerSummaryQuery(intentResult) {
+  if (!appState.cloudReady || !appState.activeUserId) {
+    return { ok: false, message: 'Please log in first.' };
+  }
+  const data = (intentResult && intentResult.data) || {};
+  const lang = activeLang(intentResult && intentResult.detected_language);
+  const topic = data.topic || 'overview';
+  const targetDate = data.date || getTodayISO();
+  const targetMonth = data.month || targetDate.slice(0, 7) || selectedMonth();
+  const allTxs = Array.isArray(appState.state.transactions) ? appState.state.transactions : [];
+  const mainCur = MC();
+  const fmt = (val) => `${money(val)} ${mainCur} (${bdt(val)})`;
+
+  if (topic === 'today_expenses') {
+    const dayExp = allTxs.filter((t) => t.type === 'expense' && t.date === targetDate);
+    if (!dayExp.length) {
+      return {
+        ok: true,
+        message: l10n(
+          lang,
+          `No expenses recorded on ${targetDate}.`,
+          `${targetDate} তারিখে কোনো খরচ যোগ করা হয়নি।`,
+          `${targetDate} 暂无支出记录。`
+        ),
+      };
+    }
+    const total = dayExp.reduce((s, t) => s + Number(t.amount || 0), 0);
+    return {
+      ok: true,
+      message: l10n(
+        lang,
+        `Expenses on ${targetDate}: ${fmt(total)} (${dayExp.length} item${dayExp.length === 1 ? '' : 's'}).`,
+        `${targetDate} তারিখে মোট খরচ: ${fmt(total)} (${dayExp.length}টি এন্ট্রি)।`,
+        `${targetDate} 总支出：${fmt(total)}（共 ${dayExp.length} 笔）。`
+      ),
+    };
+  }
+
+  const mTx = allTxs.filter((t) => typeof t.date === 'string' && t.date.slice(0, 7) === targetMonth);
+  const inc = mTx.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const exp = mTx.filter((t) => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const lent = mTx.filter((t) => t.type === 'loan').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const returned = mTx.filter((t) => t.type === 'repayment').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const borrowed = mTx.filter((t) => t.type === 'borrow').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const borrowPaid = mTx.filter((t) => t.type === 'borrowRepayment').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const base = Number((appState.state.settings && appState.state.settings.income) || 0);
+  const hasAllowance = mTx.some((t) => t.type === 'income' && t.category === 'Family Allowance');
+  const totalIncome = inc + (hasAllowance ? 0 : base);
+  const balance = totalIncome + returned + borrowed - exp - lent - borrowPaid;
+  const goal = Number((appState.state.settings && appState.state.settings.goal) || 0);
+
+  if (topic === 'month_expenses') {
+    if (!mTx.some((t) => t.type === 'expense')) {
+      return {
+        ok: true,
+        message: l10n(
+          lang,
+          `No expenses recorded for ${targetMonth}.`,
+          `${targetMonth} মাসে কোনো খরচ যোগ করা হয়নি।`,
+          `${targetMonth} 暂无支出记录。`
+        ),
+      };
+    }
+    return {
+      ok: true,
+      message: l10n(
+        lang,
+        `Total expenses in ${targetMonth}: ${fmt(exp)}.`,
+        `${targetMonth} মাসে মোট খরচ: ${fmt(exp)}।`,
+        `${targetMonth} 总支出：${fmt(exp)}。`
+      ),
+    };
+  }
+
+  if (topic === 'month_income') {
+    return {
+      ok: true,
+      message: l10n(
+        lang,
+        `Income / budget in ${targetMonth}: ${fmt(totalIncome)}.`,
+        `${targetMonth} মাসে মোট আয় / বাজেট: ${fmt(totalIncome)}।`,
+        `${targetMonth} 收入 / 预算：${fmt(totalIncome)}。`
+      ),
+    };
+  }
+
+  if (topic === 'balance') {
+    return {
+      ok: true,
+      message: l10n(
+        lang,
+        `Balance left in ${targetMonth}: ${fmt(balance)}.`,
+        `${targetMonth} মাসে হাতে অবশিষ্ট: ${fmt(balance)}।`,
+        `${targetMonth} 剩余余额：${fmt(balance)}。`
+      ),
+    };
+  }
+
+  if (topic === 'budget') {
+    return {
+      ok: true,
+      message: l10n(
+        lang,
+        `${targetMonth} budget: Income ${fmt(totalIncome)} · Expenses ${fmt(exp)} · Left ${fmt(balance)} · Savings goal ${money(goal)} ${mainCur}.`,
+        `${targetMonth} বাজেট: আয় ${fmt(totalIncome)} · খরচ ${fmt(exp)} · অবশিষ্ট ${fmt(balance)} · সঞ্চয়ের লক্ষ্য ${money(goal)} ${mainCur}।`,
+        `${targetMonth} 预算：收入 ${fmt(totalIncome)} · 支出 ${fmt(exp)} · 剩余 ${fmt(balance)} · 储蓄目标 ${money(goal)} ${mainCur}。`
+      ),
+    };
+  }
+
+  if (topic === 'debts') {
+    const lentActive = groupDebtsByPerson(allTxs, 'loan', 'repayment').filter((g) => g.amount > 0.001);
+    const borrowActive = groupDebtsByPerson(allTxs, 'borrow', 'borrowRepayment').filter((g) => g.amount > 0.001);
+    const totalLent = lentActive.reduce((s, g) => s + g.amount, 0);
+    const totalBorrow = borrowActive.reduce((s, g) => s + g.amount, 0);
+    if (!lentActive.length && !borrowActive.length) {
+      return {
+        ok: true,
+        message: l10n(
+          lang,
+          'You have no outstanding lent or borrowed debts.',
+          'তোমার কোনো বকেয়া পাওনা বা ধার নেই।',
+          '当前没有未结清的借出或借入款项。'
+        ),
+      };
+    }
+    return {
+      ok: true,
+      message: l10n(
+        lang,
+        `Outstanding debts — Receivable (lent): ${fmt(totalLent)} (${lentActive.length}) · To repay (borrowed): ${fmt(totalBorrow)} (${borrowActive.length}).`,
+        `বকেয়া হিসাব — পাওনা (ধার দিয়েছ): ${fmt(totalLent)} (${lentActive.length} জন) · দিতে হবে (ধার নিয়েছ): ${fmt(totalBorrow)} (${borrowActive.length} জন)।`,
+        `未结清债务 — 应收（借出）：${fmt(totalLent)}（${lentActive.length}人）· 待还（借入）：${fmt(totalBorrow)}（${borrowActive.length}人）。`
+      ),
+    };
+  }
+
+  return {
+    ok: true,
+    message: l10n(
+      lang,
+      `${targetMonth} overview — Income: ${fmt(totalIncome)} · Expenses: ${fmt(exp)} · Balance: ${fmt(balance)}.`,
+      `${targetMonth} সারসংক্ষেপ — আয়: ${fmt(totalIncome)} · খরচ: ${fmt(exp)} · অবশিষ্ট: ${fmt(balance)}।`,
+      `${targetMonth} 概览 — 收入：${fmt(totalIncome)} · 支出：${fmt(exp)} · 余额：${fmt(balance)}。`
+    ),
+  };
+}
+
 export function createPendingAction(intentResult, userId, now = Date.now()) {
   if (!intentResult || typeof intentResult !== 'object') return null;
-  if (!userId || intentResult.intent === 'unknown') return null;
+  if (!userId || intentResult.intent === 'unknown' || intentResult.intent === 'query_summary') return null;
   if (Array.isArray(intentResult.missing_fields) && intentResult.missing_fields.length > 0) {
     return null;
   }
@@ -380,6 +529,12 @@ export function initAiChat() {
 
       const intentResult = body.result;
       const lang = activeLang(intentResult.detected_language);
+
+      if (intentResult.intent === 'query_summary') {
+        const answer = answerSummaryQuery(intentResult);
+        appendMessage(log, answer.ok ? 'bot' : 'error', answer.message);
+        return;
+      }
 
       if (intentResult.intent === 'unknown') {
         appendMessage(

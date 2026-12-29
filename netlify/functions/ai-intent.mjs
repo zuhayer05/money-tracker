@@ -3,6 +3,7 @@ const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const MAX_MESSAGE_LENGTH = 500;
 
 export const ALLOWED_INTENTS = new Set([
+  'query_summary',
   'add_transaction',
   'delete_transaction',
   'record_repayment',
@@ -15,6 +16,16 @@ export const ALLOWED_INTENTS = new Set([
   'set_manual_rate',
   'set_currency_pair',
   'unknown',
+]);
+
+export const ALLOWED_QUERY_TOPICS = new Set([
+  'today_expenses',
+  'month_expenses',
+  'month_income',
+  'balance',
+  'budget',
+  'debts',
+  'overview',
 ]);
 
 export const ALLOWED_LANGUAGES = new Set(['bn', 'banglish', 'en', 'zh']);
@@ -248,6 +259,23 @@ function sanitizeData(intent, rawData) {
     return { ok: true, data: out };
   }
 
+  if (intent === 'query_summary') {
+    const topic = String(rawData.topic || 'overview').trim();
+    if (!ALLOWED_QUERY_TOPICS.has(topic)) {
+      return { ok: false, error: 'invalid_topic', message: 'Unsupported query topic.' };
+    }
+    out.topic = topic;
+    if (rawData.date !== undefined && rawData.date !== null && rawData.date !== '') {
+      if (!isValidIsoDate(rawData.date)) return { ok: false, error: 'invalid_date', message: 'date must be YYYY-MM-DD.' };
+      out.date = rawData.date;
+    }
+    if (rawData.month !== undefined && rawData.month !== null && rawData.month !== '') {
+      if (!isValidIsoMonth(rawData.month)) return { ok: false, error: 'invalid_month', message: 'month must be YYYY-MM.' };
+      out.month = rawData.month;
+    }
+    return { ok: true, data: out };
+  }
+
   return { ok: true, data: {} };
 }
 
@@ -282,7 +310,8 @@ export function validateIntentPayload(raw) {
       data: sanitized.data,
       missing_fields: raw.missing_fields.map((f) => f.trim()).filter(Boolean).slice(0, 10),
       // Server-enforced: every mutating intent ALWAYS requires explicit user confirmation.
-      requires_confirmation: intent !== 'unknown',
+      // Read-only intents (query_summary, unknown) never mutate data.
+      requires_confirmation: intent !== 'unknown' && intent !== 'query_summary',
     },
   };
 }
@@ -345,8 +374,14 @@ function buildSystemPrompt(today) {
     'The user writes in Bangla (bn), Banglish (banglish), English (en), or Simplified Chinese (zh).',
     `Today's date is ${today}.`,
     'Return ONLY a valid JSON object matching this exact schema:',
-    '{"intent": string, "detected_language": "bn"|"banglish"|"en"|"zh", "data": object, "missing_fields": string[], "requires_confirmation": true}',
+    '{"intent": string, "detected_language": "bn"|"banglish"|"en"|"zh", "data": object, "missing_fields": string[], "requires_confirmation": boolean}',
     `Allowed intents: ${[...ALLOWED_INTENTS].join(', ')}.`,
+    `For read-only questions, use intent "query_summary" with requires_confirmation=false and data.topic in: ${[...ALLOWED_QUERY_TOPICS].join(', ')} (optional data.date YYYY-MM-DD, optional data.month YYYY-MM).`,
+    'Examples of query_summary (NEVER treat these as add_transaction):',
+    '- "আজকের খরচ কত?" / "ajker khoroch koto?" / "how much did I spend today?" / "今天花了多少？" -> {"intent":"query_summary","data":{"topic":"today_expenses","date":"' + today + '"}}',
+    '- "এই মাসের মোট খরচ?" / "ei maser khoroch?" / "total expenses this month" / "本月总支出" -> {"intent":"query_summary","data":{"topic":"month_expenses"}}',
+    '- "আমার আয় কত?" / "balance koto?" / "what is my budget?" / "我的余额和预算" -> query_summary with month_income, balance, or budget',
+    '- "কে কত ধার পাবে?" / "amar paona/dhar koto?" / "who owes me?" / "我的借出和借入" -> query_summary with topic "debts"',
     `Allowed currencies: ${[...ALLOWED_CURRENCIES].join(', ')} (map CNY to RMB).`,
     'Allowed transaction types for add_transaction: expense, income, loan, borrow.',
     'Do NOT invent missing amounts, dates, or people. Put missing required fields in missing_fields.',

@@ -2,7 +2,7 @@
 .ai-chat-fab {
   position: fixed;
   right: 18px;
-  bottom: 18px;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   z-index: 60;
   width: 52px;
   height: 52px;
@@ -25,10 +25,10 @@ body.dark-mode .ai-chat-fab {
 .ai-chat-panel {
   position: fixed;
   right: 18px;
-  bottom: 80px;
+  bottom: calc(134px + env(safe-area-inset-bottom, 0px));
   z-index: 65;
   width: min(360px, calc(100vw - 24px));
-  max-height: min(520px, calc(100vh - 110px));
+  max-height: min(520px, calc(100vh - 156px));
   display: flex;
   flex-direction: column;
   background: var(--surface);
@@ -170,11 +170,12 @@ body.dark-mode .ai-msg-user {
 @media (max-width: 420px) {
   .ai-chat-fab {
     right: 12px;
-    bottom: 12px;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
   .ai-chat-panel {
     right: 12px;
-    bottom: 72px;
+    bottom: calc(128px + env(safe-area-inset-bottom, 0px));
     width: calc(100vw - 24px);
+    max-height: min(500px, calc(100vh - 148px));
   }
 }

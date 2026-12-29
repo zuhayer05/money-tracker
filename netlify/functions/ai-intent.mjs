@@ -31,9 +31,19 @@ const ALLOWED_RATE_MODES = new Set(['auto', 'manual']);
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_MONTH_RE = /^\d{4}-\d{2}$/;
 
+function readEnv(env, key) {
+  const fromArg = env && typeof env[key] === 'string' ? env[key].trim() : '';
+  if (fromArg) return fromArg;
+  if (env === process.env && globalThis.Netlify && globalThis.Netlify.env && typeof globalThis.Netlify.env.get === 'function') {
+    const fromNetlify = String(globalThis.Netlify.env.get(key) || '').trim();
+    if (fromNetlify) return fromNetlify;
+  }
+  return '';
+}
+
 function getCorsHeaders(request, env = process.env) {
   const origin = request.headers.get('origin') || '';
-  const allowlist = String(env.ALLOWED_ORIGINS || '')
+  const allowlist = readEnv(env, 'ALLOWED_ORIGINS')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
@@ -286,10 +296,26 @@ export async function verifySupabaseJwt(authHeader, fetchImpl = fetch, env = pro
     return { ok: false, status: 401, error: 'missing_token', message: 'Authorization Bearer token required.' };
   }
   const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-  const supabaseUrl = (env.SUPABASE_URL || '').replace(/\/+$/, '');
-  const supabaseKey = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || '';
+  const supabaseUrl = readEnv(env, 'SUPABASE_URL').replace(/\/+$/, '');
+  const publishableKey = readEnv(env, 'SUPABASE_PUBLISHABLE_KEY');
+  const anonKey = readEnv(env, 'SUPABASE_ANON_KEY');
+  const supabaseKey = publishableKey || anonKey;
   if (!supabaseUrl || !supabaseKey) {
-    return { ok: false, status: 503, error: 'auth_not_configured', message: 'Supabase auth verification is not configured.' };
+    const missing = [];
+    if (!supabaseUrl) missing.push('SUPABASE_URL');
+    if (!supabaseKey) missing.push('SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY)');
+    console.error('ai-intent auth_not_configured:', {
+      hasSupabaseUrl: Boolean(supabaseUrl),
+      hasSupabasePublishableKey: Boolean(publishableKey),
+      hasSupabaseAnonKey: Boolean(anonKey),
+      hasNetlifyEnvApi: Boolean(globalThis.Netlify && globalThis.Netlify.env),
+    });
+    return {
+      ok: false,
+      status: 503,
+      error: 'auth_not_configured',
+      message: `Supabase auth verification is not configured. Missing: ${missing.join(', ')}.`,
+    };
   }
 
   try {
@@ -359,11 +385,15 @@ export async function handleAiIntent(request, { fetchImpl = fetch, env = process
     body && isValidIsoDate(body.today) ? body.today : new Date().toISOString().slice(0, 10);
 
   // 3. Require server-side GEMINI_API_KEY
-  const apiKey = env.GEMINI_API_KEY || '';
+  const apiKey = readEnv(env, 'GEMINI_API_KEY');
   if (!apiKey) {
-    return jsonResponse({ ok: false, error: 'ai_not_configured', message: 'AI service is not configured.' }, 503, corsHeaders);
+    console.error('ai-intent ai_not_configured:', {
+      hasGeminiApiKey: false,
+      hasNetlifyEnvApi: Boolean(globalThis.Netlify && globalThis.Netlify.env),
+    });
+    return jsonResponse({ ok: false, error: 'ai_not_configured', message: 'AI service is not configured. Missing: GEMINI_API_KEY.' }, 503, corsHeaders);
   }
-  const model = env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  const model = readEnv(env, 'GEMINI_MODEL') || DEFAULT_GEMINI_MODEL;
 
   // 4. Call Gemini with strict JSON mode (API key sent via header, never in URL; no personal history sent)
   let geminiRes;

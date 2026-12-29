@@ -1,5 +1,5 @@
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const MAX_MESSAGE_LENGTH = 500;
 
 export const ALLOWED_INTENTS = new Set([
@@ -393,7 +393,9 @@ export async function handleAiIntent(request, { fetchImpl = fetch, env = process
     });
     return jsonResponse({ ok: false, error: 'ai_not_configured', message: 'AI service is not configured. Missing: GEMINI_API_KEY.' }, 503, corsHeaders);
   }
-  const model = readEnv(env, 'GEMINI_MODEL') || DEFAULT_GEMINI_MODEL;
+  const model = (readEnv(env, 'GEMINI_MODEL') || DEFAULT_GEMINI_MODEL)
+    .replace(/^models\/+/i, '')
+    .trim() || DEFAULT_GEMINI_MODEL;
 
   // 4. Call Gemini with strict JSON mode (API key sent via header, never in URL; no personal history sent)
   let geminiRes;
@@ -432,8 +434,32 @@ export async function handleAiIntent(request, { fetchImpl = fetch, env = process
     );
   }
   if (!geminiRes.ok) {
+    let errorStatus = '';
+    let rawErrorMessage = '';
+    try {
+      const errBody = await geminiRes.json();
+      if (errBody && errBody.error) {
+        errorStatus = typeof errBody.error.status === 'string' ? errBody.error.status : '';
+        rawErrorMessage = typeof errBody.error.message === 'string' ? errBody.error.message : '';
+      }
+    } catch (_) {}
+    let safeMessage = rawErrorMessage.replace(/\s+/g, ' ').trim();
+    if (apiKey) safeMessage = safeMessage.split(apiKey).join('[redacted]');
+    safeMessage = safeMessage.replace(/AIza[0-9A-Za-z_-]{16,}/g, '[redacted]').slice(0, 180);
+    console.error('ai-intent upstream error:', {
+      status: geminiRes.status,
+      model,
+      errorStatus: errorStatus || undefined,
+      message: safeMessage || undefined,
+    });
     return jsonResponse(
-      { ok: false, error: 'ai_error', message: `AI service error (${geminiRes.status}).` },
+      {
+        ok: false,
+        error: 'ai_error',
+        message: safeMessage
+          ? `AI service error (${geminiRes.status}): ${safeMessage}`
+          : `AI service error (${geminiRes.status}).`,
+      },
       502,
       corsHeaders
     );

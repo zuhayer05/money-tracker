@@ -53,3 +53,10 @@ export function selectedMonth() {
   const el = $('month');
   return (el && el.value) || getMonthNow();
 }
+
+/**
+ * Treat regular expenses and borrowed-debt repayments as monthly expense outflows.
+ */
+export function isExpenseEntry(t) {
+  return Boolean(t) && (t.type === 'expense' || t.type === 'borrowRepayment');
+}

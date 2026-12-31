@@ -1,7 +1,7 @@
 import { appState, triggerRender } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { persist, saveCloudStateNow } from './storage.js';
-import { $, getTodayISO, selectedMonth, money } from './utils.js';
+import { $, getTodayISO, selectedMonth, money, isExpenseEntry } from './utils.js';
 import { addTransaction, deleteTransaction } from './transactions.js';
 import { recordRepayment, recordBorrowRepayment, groupDebtsByPerson } from './debts.js';
 import {
@@ -93,7 +93,7 @@ export function answerSummaryQuery(intentResult) {
   const fmt = (val) => `${money(val)} ${mainCur} (${bdt(val)})`;
 
   if (topic === 'today_expenses') {
-    const dayExp = allTxs.filter((t) => t.type === 'expense' && t.date === targetDate);
+    const dayExp = allTxs.filter((t) => isExpenseEntry(t) && t.date === targetDate);
     if (!dayExp.length) {
       return {
         ok: true,
@@ -119,19 +119,19 @@ export function answerSummaryQuery(intentResult) {
 
   const mTx = allTxs.filter((t) => typeof t.date === 'string' && t.date.slice(0, 7) === targetMonth);
   const inc = mTx.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
-  const exp = mTx.filter((t) => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const exp = mTx.filter(isExpenseEntry).reduce((s, t) => s + Number(t.amount || 0), 0);
   const lent = mTx.filter((t) => t.type === 'loan').reduce((s, t) => s + Number(t.amount || 0), 0);
   const returned = mTx.filter((t) => t.type === 'repayment').reduce((s, t) => s + Number(t.amount || 0), 0);
   const borrowed = mTx.filter((t) => t.type === 'borrow').reduce((s, t) => s + Number(t.amount || 0), 0);
-  const borrowPaid = mTx.filter((t) => t.type === 'borrowRepayment').reduce((s, t) => s + Number(t.amount || 0), 0);
   const base = Number((appState.state.settings && appState.state.settings.income) || 0);
   const hasAllowance = mTx.some((t) => t.type === 'income' && t.category === 'Family Allowance');
   const totalIncome = inc + (hasAllowance ? 0 : base);
-  const balance = totalIncome + returned + borrowed - exp - lent - borrowPaid;
+  // borrowRepayment is already included in `exp`; do not subtract it twice.
+  const balance = totalIncome + returned + borrowed - exp - lent;
   const goal = Number((appState.state.settings && appState.state.settings.goal) || 0);
 
   if (topic === 'month_expenses') {
-    if (!mTx.some((t) => t.type === 'expense')) {
+    if (!mTx.some(isExpenseEntry)) {
       return {
         ok: true,
         message: l10n(

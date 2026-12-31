@@ -12,6 +12,7 @@ import {
   getMonthNow,
   getTodayISO,
   selectedMonth,
+  isExpenseEntry,
 } from './utils.js';
 import { tr, initLang, onLangChanged } from './i18n.js';
 import { MC, MS, curCode, currentRate, fromRmb, bdt, initCurrency } from './currency.js';
@@ -132,7 +133,7 @@ function renderMonthlyChart() {
 
   const by = {};
   appState.state.transactions.forEach((t) => {
-    if (t.type !== 'income' && t.type !== 'expense') return;
+    if (t.type !== 'income' && !isExpenseEntry(t)) return;
     const m = t.date.slice(0, 7);
     by[m] = by[m] || { inc: 0, exp: 0 };
     if (t.type === 'income') by[m].inc += Number(t.amount) || 0;
@@ -327,18 +328,16 @@ let scheduleColumnBalance = () => {};
 function render() {
   renderProfile();
   const txs = monthTx();
-  const inc = txs.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-  const exp = txs.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-  const lent = txs.filter((t) => t.type === 'loan').reduce((s, t) => s + t.amount, 0);
-  const returned = txs.filter((t) => t.type === 'repayment').reduce((s, t) => s + t.amount, 0);
-  const borrowed = txs.filter((t) => t.type === 'borrow').reduce((s, t) => s + t.amount, 0);
-  const borrowPaid = txs
-    .filter((t) => t.type === 'borrowRepayment')
-    .reduce((s, t) => s + t.amount, 0);
+  const inc = txs.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const exp = txs.filter(isExpenseEntry).reduce((s, t) => s + Number(t.amount || 0), 0);
+  const lent = txs.filter((t) => t.type === 'loan').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const returned = txs.filter((t) => t.type === 'repayment').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const borrowed = txs.filter((t) => t.type === 'borrow').reduce((s, t) => s + Number(t.amount || 0), 0);
   const base = Number(appState.state.settings.income) || 0;
   const hasAllowance = txs.some((t) => t.type === 'income' && t.category === 'Family Allowance');
   const totalIncome = inc + (hasAllowance ? 0 : base);
-  const balance = totalIncome + returned + borrowed - exp - lent - borrowPaid;
+  // borrowRepayment is already included in `exp`; do not subtract it twice.
+  const balance = totalIncome + returned + borrowed - exp - lent;
 
   $('incomeStat').textContent = `${money(totalIncome)} ${MC()}`;
   $('incomeBdt').textContent = bdt(totalIncome);
@@ -380,9 +379,10 @@ function render() {
 
   const by = {};
   txs
-    .filter((t) => t.type === 'expense')
+    .filter(isExpenseEntry)
     .forEach((t) => {
-      by[t.category] = (by[t.category] || 0) + t.amount;
+      const cat = t.category || (t.type === 'borrowRepayment' ? 'Borrow Repayment' : 'Other');
+      by[cat] = (by[cat] || 0) + Number(t.amount || 0);
     });
   const sorted = Object.entries(by).sort((a, b) => b[1] - a[1]);
   renderSpendDonut(sorted, exp);
